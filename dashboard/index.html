@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GoBeam — UPI Fraud Detection System</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap"
+        rel="stylesheet">
+    <style>
+        :root {
+            --bg-primary: #0a0e1a;
+            --bg-secondary: #111827;
+            --bg-card: #1a1f35;
+            --border-color: #2a3055;
+            --border-glow: rgba(99, 102, 241, 0.4);
+            --text-primary: #f1f5f9;
+            --text-secondary: #94a3b8;
+            --text-muted: #64748b;
+            --accent-blue: #6366f1;
+            --accent-green: #10b981;
+            --accent-red: #ef4444;
+            --accent-yellow: #f59e0b;
+            --accent-purple: #8b5cf6;
+            --accent-cyan: #06b6d4;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        /* ── Header ── */
+        .header {
+            background: rgba(17, 24, 39, 0.92);
+            backdrop-filter: blur(20px);
+            border-bottom: 1px solid var(--border-color);
+            padding: 0 2rem;
+            height: 64px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-shrink: 0;
+        }
+
+        .header-left {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .logo {
+            width: 40px;
+            height: 40px;
+            background: linear-gradient(135deg, #6366f1, #8b5cf6);
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2rem;
+            box-shadow: 0 0 20px rgba(99, 102, 241, 0.3);
+        }
+
+        .header-title h1 {
+            font-size: 1.1rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, #f1f5f9, #cbd5e1);
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .header-title span {
+            font-size: 0.68rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+        }
+
+        .header-right {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .status-badge {
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+            padding: 0.3rem 0.75rem;
+            border-radius: 9999px;
+            font-size: 0.72rem;
+            font-weight: 600;
+            background: rgba(16, 185, 129, 0.12);
+            border: 1px solid rgba(16, 185, 129, 0.3);
+            color: var(--accent-green);
+        }
+
+        .status-dot {
+            width: 7px;
+            height: 7px;
+            background: var(--accent-green);
+            border-radius: 50%;
+            animation: blink 1.5s ease-in-out infinite;
+        }
+
+        @keyframes blink {
+
+            0%,
+            100% {
+                opacity: 1;
+            }
+
+            50% {
+                opacity: 0.3;
+            }
+        }
+
+        .clock {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.78rem;
+            color: var(--text-secondary);
+        }
+
+        /* ── Navbar ── */
+        .navbar {
+            background: var(--bg-secondary);
+            border-bottom: 1px solid var(--border-color);
+            padding: 0 2rem;
+            display: flex;
+            align-items: stretch;
+            gap: 0;
+            flex-shrink: 0;
+            overflow-x: auto;
+        }
+
+        .navbar::-webkit-scrollbar {
+            height: 0;
+        }
+
+        .nav-tab {
+            padding: 0.75rem 1.5rem;
+            font-size: 0.82rem;
+            font-weight: 600;
+            color: var(--text-muted);
+            cursor: pointer;
+            border-bottom: 2px solid transparent;
+            transition: all 0.2s;
+            white-space: nowrap;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            user-select: none;
+        }
+
+        .nav-tab:hover {
+            color: var(--text-secondary);
+            background: rgba(99, 102, 241, 0.04);
+        }
+
+        .nav-tab.active {
+            color: var(--text-primary);
+            border-bottom-color: var(--accent-blue);
+            background: rgba(99, 102, 241, 0.08);
+        }
+
+        .nav-tab-icon {
+            font-size: 1rem;
+        }
+
+        .nav-tab-badge {
+            font-size: 0.6rem;
+            padding: 0.08rem 0.35rem;
+            border-radius: 6px;
+            font-weight: 700;
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        .badge-green {
+            background: rgba(16, 185, 129, 0.12);
+            color: #34d399;
+            border: 1px solid rgba(16, 185, 129, 0.25);
+        }
+
+        .badge-purple {
+            background: rgba(139, 92, 246, 0.12);
+            color: #a78bfa;
+            border: 1px solid rgba(139, 92, 246, 0.25);
+        }
+
+        .badge-red {
+            background: rgba(239, 68, 68, 0.12);
+            color: #f87171;
+            border: 1px solid rgba(239, 68, 68, 0.25);
+        }
+
+        .badge-amber {
+            background: rgba(245, 158, 11, 0.12);
+            color: #fbbf24;
+            border: 1px solid rgba(245, 158, 11, 0.25);
+        }
+
+        /* ── Content Area ── */
+        .content {
+            flex: 1;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .tab-frame {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            border: none;
+            background: var(--bg-primary);
+            display: none;
+        }
+
+        .tab-frame.active {
+            display: block;
+        }
+
+        /* ── Responsive ── */
+        @media (max-width: 768px) {
+            .header {
+                padding: 0 1rem;
+            }
+
+            .navbar {
+                padding: 0 0.5rem;
+            }
+
+            .nav-tab {
+                padding: 0.6rem 1rem;
+                font-size: 0.75rem;
+            }
+
+            .header-title h1 {
+                font-size: 0.95rem;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <!-- Header -->
+    <header class="header">
+        <div class="header-left">
+            <div class="logo">🛡️</div>
+            <div class="header-title">
+                <h1>GoBeam — UPI Fraud Detection</h1>
+                <span>Real-Time Pipeline • Concurrency • Mock UPI</span>
+            </div>
+        </div>
+        <div class="header-right">
+            <div class="status-badge">
+                <div class="status-dot"></div>
+                <span>LIVE</span>
+            </div>
+            <div class="clock" id="clock">--:--:--</div>
+        </div>
+    </header>
+
+    <!-- Navbar -->
+    <nav class="navbar">
+        <div class="nav-tab active" data-tab="upi" onclick="switchTab('upi')">
+            <span class="nav-tab-icon">💳</span>
+            Mock UPI System
+            <span class="nav-tab-badge badge-green">NEW</span>
+        </div>
+        <div class="nav-tab" data-tab="pipeline" onclick="switchTab('pipeline')">
+            <span class="nav-tab-icon">📊</span>
+            Pipeline Dashboard
+            <span class="nav-tab-badge badge-purple">LIVE</span>
+        </div>
+        <div class="nav-tab" data-tab="concurrency" onclick="switchTab('concurrency')">
+            <span class="nav-tab-icon">🔒</span>
+            Concurrency Simulation
+        </div>
+        <div class="nav-tab" data-tab="manual" onclick="switchTab('manual')">
+            <span class="nav-tab-icon">⚔️</span>
+            Conflict Demo
+            <span class="nav-tab-badge badge-red">MANUAL</span>
+        </div>
+    </nav>
+
+    <!-- Content: iframes for each page -->
+    <div class="content">
+        <iframe class="tab-frame active" id="frame-upi" src="upi_demo.html"></iframe>
+        <iframe class="tab-frame" id="frame-pipeline" data-src="pipeline.html"></iframe>
+        <iframe class="tab-frame" id="frame-concurrency" data-src="concurrency.html"></iframe>
+        <iframe class="tab-frame" id="frame-manual" data-src="manual_demo.html"></iframe>
+    </div>
+
+    <script>
+        // ── Tab Switching ──
+        function switchTab(tabId) {
+            // Deactivate all tabs and frames
+            document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.tab-frame').forEach(f => f.classList.remove('active'));
+
+            // Activate selected
+            document.querySelector(`[data-tab="${tabId}"]`).classList.add('active');
+            const frame = document.getElementById(`frame-${tabId}`);
+            frame.classList.add('active');
+
+            // Lazy-load: only load src when tab is first activated
+            if (frame.dataset.src && !frame.src.includes(frame.dataset.src)) {
+                frame.src = frame.dataset.src;
+            }
+        }
+
+        // ── Clock ──
+        function updateClock() {
+            const now = new Date();
+            document.getElementById('clock').textContent = now.toLocaleTimeString('en-IN', { hour12: false });
+        }
+        setInterval(updateClock, 1000);
+        updateClock();
+    </script>
+</body>
+
+</html>

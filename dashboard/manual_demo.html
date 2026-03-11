@@ -1,0 +1,1111 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Manual Conflict Demo — Multi-Client</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&display=swap');
+
+        :root {
+            --bg-primary: #0a0e1a;
+            --bg-secondary: #111827;
+            --bg-card: #1a1f35;
+            --bg-card-hover: #1f2545;
+            --border-color: #2a3055;
+            --border-glow: rgba(99, 102, 241, 0.3);
+            --text-primary: #f1f5f9;
+            --text-secondary: #94a3b8;
+            --text-muted: #64748b;
+            --accent-blue: #6366f1;
+            --accent-cyan: #22d3ee;
+            --accent-green: #10b981;
+            --accent-red: #ef4444;
+            --accent-amber: #f59e0b;
+            --accent-purple: #a855f7;
+            --gradient-1: linear-gradient(135deg, #6366f1, #8b5cf6);
+            --gradient-2: linear-gradient(135deg, #06b6d4, #22d3ee);
+            --gradient-3: linear-gradient(135deg, #10b981, #34d399);
+            --gradient-4: linear-gradient(135deg, #ef4444, #f87171);
+            --gradient-amber: linear-gradient(135deg, #f59e0b, #fbbf24);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background:
+                radial-gradient(ellipse at 20% 50%, rgba(99, 102, 241, 0.08) 0%, transparent 50%),
+                radial-gradient(ellipse at 80% 20%, rgba(34, 211, 238, 0.06) 0%, transparent 50%),
+                radial-gradient(ellipse at 50% 80%, rgba(168, 85, 247, 0.05) 0%, transparent 50%);
+            z-index: -1;
+        }
+
+        /* Header */
+        .header {
+            background: rgba(17, 24, 39, 0.8);
+            backdrop-filter: blur(20px);
+            border-bottom: 1px solid var(--border-color);
+            padding: 0 2rem;
+            height: 72px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .header-left {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .logo {
+            width: 44px;
+            height: 44px;
+            background: var(--gradient-4);
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.3rem;
+            box-shadow: 0 0 20px rgba(239, 68, 68, 0.3);
+        }
+
+        .header-title h1 {
+            font-size: 1.25rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, #f1f5f9, #cbd5e1);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .header-title span {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            font-weight: 500;
+            letter-spacing: 0.05em;
+            text-transform: uppercase;
+        }
+
+        .header-right {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .nav-link {
+            font-size: 0.82rem;
+            color: var(--text-secondary);
+            text-decoration: none;
+            padding: 0.4rem 1rem;
+            border-radius: 8px;
+            border: 1px solid var(--border-color);
+            transition: all 0.2s;
+        }
+
+        .nav-link:hover {
+            background: var(--bg-card);
+            color: var(--text-primary);
+            border-color: var(--border-glow);
+        }
+
+        .main {
+            max-width: 1600px;
+            margin: 0 auto;
+            padding: 1.5rem 2rem;
+        }
+
+        /* Controls Bar */
+        .controls {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 1.5rem;
+            flex-wrap: wrap;
+            gap: 0.75rem;
+        }
+
+        .controls-left {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            padding: 0.6rem 1.2rem;
+            border: none;
+            border-radius: 10px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            cursor: pointer;
+            font-family: 'Inter', sans-serif;
+            transition: all 0.25s;
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+        }
+
+        .btn-add {
+            background: var(--gradient-3);
+            color: white;
+            box-shadow: 0 3px 12px rgba(16, 185, 129, 0.35);
+        }
+
+        .btn-add:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(16, 185, 129, 0.45);
+        }
+
+        .btn-reset {
+            background: var(--gradient-4);
+            color: white;
+            box-shadow: 0 3px 12px rgba(239, 68, 68, 0.35);
+        }
+
+        .btn-reset:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(239, 68, 68, 0.45);
+        }
+
+        .btn-guide {
+            background: var(--gradient-1);
+            color: white;
+            box-shadow: 0 3px 12px rgba(99, 102, 241, 0.35);
+        }
+
+        .btn-guide:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(99, 102, 241, 0.45);
+        }
+
+        /* Shared Resource Panel */
+        .server-panel {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            padding: 1.25rem 1.5rem;
+            margin-bottom: 1.5rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 2.5rem;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .server-panel::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 3px;
+            background: var(--gradient-1);
+        }
+
+        .server-stat {
+            text-align: center;
+        }
+
+        .server-stat-label {
+            font-size: 0.7rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.07em;
+            color: var(--text-muted);
+            margin-bottom: 0.25rem;
+        }
+
+        .server-stat-value {
+            font-size: 2rem;
+            font-weight: 800;
+            font-family: 'JetBrains Mono', monospace;
+            color: #818cf8;
+        }
+
+        .server-stat-value.stock {
+            color: var(--accent-green);
+        }
+
+        .server-stat-value.version {
+            color: var(--accent-cyan);
+        }
+
+        .server-divider {
+            width: 1px;
+            height: 40px;
+            background: var(--border-color);
+        }
+
+        /* Client Grid */
+        .clients-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+
+        /* Client Card */
+        .client-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            padding: 1.25rem;
+            position: relative;
+            overflow: hidden;
+            transition: all 0.3s;
+        }
+
+        .client-card:hover {
+            border-color: var(--border-glow);
+            transform: translateY(-2px);
+        }
+
+        .client-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 3px;
+            border-radius: 16px 16px 0 0;
+        }
+
+        .client-card-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 0.75rem;
+        }
+
+        .client-id {
+            font-size: 0.9rem;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+        }
+
+        .client-remove {
+            width: 26px;
+            height: 26px;
+            border-radius: 8px;
+            background: rgba(239, 68, 68, 0.1);
+            border: 1px solid rgba(239, 68, 68, 0.25);
+            color: #f87171;
+            cursor: pointer;
+            font-size: 0.8rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s;
+        }
+
+        .client-remove:hover {
+            background: rgba(239, 68, 68, 0.25);
+            border-color: rgba(239, 68, 68, 0.5);
+        }
+
+        .client-cache {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 0.5rem;
+            margin-bottom: 0.75rem;
+        }
+
+        .cache-item {
+            text-align: center;
+            padding: 0.5rem;
+            background: rgba(26, 31, 53, 0.6);
+            border-radius: 10px;
+            border: 1px solid rgba(42, 48, 85, 0.6);
+        }
+
+        .cache-label {
+            font-size: 0.65rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--text-muted);
+            margin-bottom: 0.15rem;
+        }
+
+        .cache-value {
+            font-size: 1.2rem;
+            font-weight: 700;
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        .cache-value.stale {
+            color: var(--accent-red);
+        }
+
+        .cache-value.fresh {
+            color: var(--accent-green);
+        }
+
+        .cache-value.none {
+            color: var(--text-muted);
+        }
+
+        .client-status {
+            font-size: 0.72rem;
+            padding: 0.3rem 0.6rem;
+            border-radius: 8px;
+            text-align: center;
+            margin-bottom: 0.75rem;
+            font-weight: 600;
+        }
+
+        .status-idle {
+            background: rgba(100, 116, 139, 0.15);
+            color: var(--text-muted);
+        }
+
+        .status-success {
+            background: rgba(16, 185, 129, 0.15);
+            color: #34d399;
+            border: 1px solid rgba(16, 185, 129, 0.25);
+        }
+
+        .status-conflict {
+            background: rgba(239, 68, 68, 0.15);
+            color: #f87171;
+            border: 1px solid rgba(239, 68, 68, 0.25);
+            animation: conflictPulse 0.5s ease-out;
+        }
+
+        @keyframes conflictPulse {
+            0% {
+                transform: scale(1.05);
+            }
+
+            100% {
+                transform: scale(1);
+            }
+        }
+
+        .client-actions {
+            display: flex;
+            gap: 0.4rem;
+        }
+
+        .client-btn {
+            flex: 1;
+            padding: 0.5rem 0.3rem;
+            border: none;
+            border-radius: 8px;
+            font-size: 0.72rem;
+            font-weight: 600;
+            cursor: pointer;
+            font-family: 'Inter', sans-serif;
+            transition: all 0.2s;
+        }
+
+        .client-btn:hover {
+            transform: translateY(-1px);
+        }
+
+        .btn-read {
+            background: rgba(34, 211, 238, 0.12);
+            border: 1px solid rgba(34, 211, 238, 0.25);
+            color: #22d3ee;
+        }
+
+        .btn-read:hover {
+            background: rgba(34, 211, 238, 0.22);
+        }
+
+        .btn-update {
+            background: rgba(168, 85, 247, 0.12);
+            border: 1px solid rgba(168, 85, 247, 0.25);
+            color: #c084fc;
+        }
+
+        .btn-update:hover {
+            background: rgba(168, 85, 247, 0.22);
+        }
+
+        /* Guide Panel */
+        .guide-panel {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            padding: 1.25rem;
+            margin-bottom: 1.5rem;
+            display: none;
+        }
+
+        .guide-panel.visible {
+            display: block;
+        }
+
+        .guide-panel h3 {
+            font-size: 0.9rem;
+            font-weight: 700;
+            margin-bottom: 0.75rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .guide-steps {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+            gap: 0.75rem;
+        }
+
+        .guide-step {
+            padding: 0.75rem;
+            border-radius: 10px;
+            border: 1px solid var(--border-color);
+            background: rgba(26, 31, 53, 0.5);
+            position: relative;
+        }
+
+        .guide-step-num {
+            font-size: 0.65rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            margin-bottom: 0.3rem;
+            color: var(--accent-blue);
+        }
+
+        .guide-step-text {
+            font-size: 0.78rem;
+            color: var(--text-secondary);
+            line-height: 1.5;
+        }
+
+        .guide-step.step-conflict .guide-step-num {
+            color: var(--accent-red);
+        }
+
+        .guide-step.step-success .guide-step-num {
+            color: var(--accent-green);
+        }
+
+        /* Event Timeline */
+        .timeline-panel {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            overflow: hidden;
+        }
+
+        .timeline-header {
+            padding: 1rem 1.5rem;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .timeline-title {
+            font-size: 0.95rem;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .event-count {
+            font-size: 0.7rem;
+            padding: 0.15rem 0.5rem;
+            border-radius: 9999px;
+            font-weight: 600;
+            font-family: 'JetBrains Mono', monospace;
+            background: rgba(99, 102, 241, 0.15);
+            color: #818cf8;
+            border: 1px solid rgba(99, 102, 241, 0.3);
+        }
+
+        .timeline-body {
+            max-height: 420px;
+            overflow-y: auto;
+        }
+
+        .timeline-body::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .timeline-body::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        .timeline-body::-webkit-scrollbar-thumb {
+            background: var(--border-color);
+            border-radius: 3px;
+        }
+
+        .timeline-empty {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 3rem;
+            color: var(--text-muted);
+        }
+
+        .timeline-empty-icon {
+            font-size: 2.5rem;
+            margin-bottom: 1rem;
+        }
+
+        .timeline-empty-text {
+            font-size: 0.85rem;
+        }
+
+        .event-item {
+            padding: 0.75rem 1.5rem;
+            border-bottom: 1px solid rgba(42, 48, 85, 0.4);
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            transition: background 0.15s;
+            animation: eventSlideIn 0.3s ease-out;
+        }
+
+        @keyframes eventSlideIn {
+            0% {
+                opacity: 0;
+                transform: translateX(-10px);
+            }
+
+            100% {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+
+        .event-item:hover {
+            background: rgba(99, 102, 241, 0.04);
+        }
+
+        .event-num {
+            font-size: 0.7rem;
+            font-weight: 700;
+            font-family: 'JetBrains Mono', monospace;
+            color: var(--text-muted);
+            min-width: 24px;
+        }
+
+        .event-badge {
+            padding: 0.2rem 0.5rem;
+            border-radius: 6px;
+            font-size: 0.68rem;
+            font-weight: 700;
+            font-family: 'JetBrains Mono', monospace;
+            min-width: 70px;
+            text-align: center;
+        }
+
+        .badge-read {
+            background: rgba(34, 211, 238, 0.12);
+            color: #22d3ee;
+            border: 1px solid rgba(34, 211, 238, 0.25);
+        }
+
+        .badge-success {
+            background: rgba(16, 185, 129, 0.12);
+            color: #34d399;
+            border: 1px solid rgba(16, 185, 129, 0.25);
+        }
+
+        .badge-conflict {
+            background: rgba(239, 68, 68, 0.12);
+            color: #f87171;
+            border: 1px solid rgba(239, 68, 68, 0.25);
+        }
+
+        .event-client {
+            font-size: 0.78rem;
+            font-weight: 600;
+            min-width: 80px;
+        }
+
+        .event-msg {
+            font-size: 0.78rem;
+            color: var(--text-secondary);
+            flex: 1;
+        }
+
+        .event-time {
+            font-size: 0.68rem;
+            color: var(--text-muted);
+            font-family: 'JetBrains Mono', monospace;
+            white-space: nowrap;
+        }
+
+        /* Client colors */
+        .color-0 {
+            color: #f87171;
+        }
+
+        .color-1 {
+            color: #fbbf24;
+        }
+
+        .color-2 {
+            color: #34d399;
+        }
+
+        .color-3 {
+            color: #818cf8;
+        }
+
+        .color-4 {
+            color: #22d3ee;
+        }
+
+        .color-5 {
+            color: #c084fc;
+        }
+
+        .color-6 {
+            color: #fb923c;
+        }
+
+        .color-7 {
+            color: #f472b6;
+        }
+
+        .color-8 {
+            color: #a3e635;
+        }
+
+        .color-9 {
+            color: #2dd4bf;
+        }
+
+        .card-color-0::before {
+            background: linear-gradient(135deg, #ef4444, #f87171);
+        }
+
+        .card-color-1::before {
+            background: linear-gradient(135deg, #f59e0b, #fbbf24);
+        }
+
+        .card-color-2::before {
+            background: linear-gradient(135deg, #10b981, #34d399);
+        }
+
+        .card-color-3::before {
+            background: linear-gradient(135deg, #6366f1, #818cf8);
+        }
+
+        .card-color-4::before {
+            background: linear-gradient(135deg, #06b6d4, #22d3ee);
+        }
+
+        .card-color-5::before {
+            background: linear-gradient(135deg, #a855f7, #c084fc);
+        }
+
+        .card-color-6::before {
+            background: linear-gradient(135deg, #f97316, #fb923c);
+        }
+
+        .card-color-7::before {
+            background: linear-gradient(135deg, #ec4899, #f472b6);
+        }
+
+        .card-color-8::before {
+            background: linear-gradient(135deg, #84cc16, #a3e635);
+        }
+
+        .card-color-9::before {
+            background: linear-gradient(135deg, #14b8a6, #2dd4bf);
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .main {
+                padding: 1rem;
+            }
+
+            .clients-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .guide-steps {
+                grid-template-columns: 1fr;
+            }
+
+            .server-panel {
+                flex-wrap: wrap;
+                gap: 1rem;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <header class="header">
+        <div class="header-left">
+            <div class="logo">⚔️</div>
+            <div class="header-title">
+                <h1>Manual Conflict Demo</h1>
+                <span>Optimistic Concurrency • Version Control • N-Client Conflicts</span>
+            </div>
+        </div>
+        <div class="header-right">
+            <a href="/concurrency.html" class="nav-link">🔒 Auto Simulation</a>
+            <a href="/" class="nav-link">← Dashboard</a>
+        </div>
+    </header>
+
+    <main class="main">
+        <!-- Controls -->
+        <div class="controls">
+            <div class="controls-left">
+                <button class="btn btn-add" onclick="addClient()">➕ Add Client</button>
+                <button class="btn btn-reset" onclick="resetDemo()">🔄 Reset All</button>
+                <button class="btn btn-guide" onclick="toggleGuide()">📖 How to Trigger a Conflict</button>
+            </div>
+            <div style="font-size: 0.82rem; color: var(--text-secondary);">
+                Strategy: <code
+                    style="font-family: 'JetBrains Mono', monospace; font-size: 0.78rem; padding: 0.15rem 0.5rem; border-radius: 6px; background: rgba(99,102,241,0.1); border: 1px solid rgba(99,102,241,0.2); color: #818cf8;">Optimistic Version Control</code>
+            </div>
+        </div>
+
+        <!-- Guide Panel -->
+        <div class="guide-panel" id="guidePanel">
+            <h3>📖 How To Trigger a Conflict (Step-by-Step)</h3>
+            <div class="guide-steps">
+                <div class="guide-step">
+                    <div class="guide-step-num">Step 1</div>
+                    <div class="guide-step-text">Click <strong>📖 Read</strong> on <strong>Client A</strong>. It caches
+                        <code>Version 1, Balance ₹10,000</code>.
+                    </div>
+                </div>
+                <div class="guide-step">
+                    <div class="guide-step-num">Step 2</div>
+                    <div class="guide-step-text">Click <strong>📖 Read</strong> on <strong>Client B</strong>. It also
+                        caches <code>Version 1, Balance ₹10,000</code>.</div>
+                </div>
+                <div class="guide-step step-success">
+                    <div class="guide-step-num">Step 3 — ✓ Success</div>
+                    <div class="guide-step-text">Click <strong>✏️ Debit</strong> on <strong>Client A</strong>. Server
+                        accepts it → <code>Version 2, Balance ₹9,000</code>.</div>
+                </div>
+                <div class="guide-step step-conflict">
+                    <div class="guide-step-num">Step 4 — ✗ Conflict!</div>
+                    <div class="guide-step-text">Click <strong>✏️ Debit</strong> on <strong>Client B</strong>. It sends
+                        stale <code>Version 1</code>, but server is at <code>Version 2</code> →
+                        <strong>REJECTED!</strong>
+                    </div>
+                </div>
+                <div class="guide-step">
+                    <div class="guide-step-num">Resolution</div>
+                    <div class="guide-step-text">Client B must <strong>📖 Read</strong> again to get the latest version,
+                        then retry the debit.</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Shared Resource -->
+        <div class="server-panel">
+            <div style="font-size: 1.2rem; margin-right: 0.5rem;">🗄️</div>
+            <div>
+                <div style="font-size: 0.85rem; font-weight: 700; margin-bottom: 0.15rem;">UPI Account</div>
+                <div style="font-size: 0.7rem; color: var(--text-muted);">account_001 — Shared Account</div>
+            </div>
+            <div class="server-divider"></div>
+            <div class="server-stat">
+                <div class="server-stat-label">Current Balance</div>
+                <div class="server-stat-value stock" id="serverStock">₹10,000</div>
+            </div>
+            <div class="server-divider"></div>
+            <div class="server-stat">
+                <div class="server-stat-label">Version</div>
+                <div class="server-stat-value version" id="serverVersion">1</div>
+            </div>
+            <div class="server-divider"></div>
+            <div class="server-stat">
+                <div class="server-stat-label">Last Updated By</div>
+                <div class="server-stat-value" id="serverUpdater"
+                    style="font-size: 0.9rem; color: var(--text-secondary);">system</div>
+            </div>
+        </div>
+
+        <!-- Client Cards -->
+        <div class="clients-grid" id="clientsGrid"></div>
+
+        <!-- Event Timeline -->
+        <div class="timeline-panel">
+            <div class="timeline-header">
+                <div class="timeline-title">📋 Operation Timeline</div>
+                <span class="event-count" id="eventCount">0 events</span>
+            </div>
+            <div class="timeline-body" id="timelineBody">
+                <div class="timeline-empty">
+                    <div class="timeline-empty-icon">📋</div>
+                    <div class="timeline-empty-text">Click Read or Update on any client to start</div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        // ================================================================
+        //  MANUAL CONFLICT DEMO — N-Client Engine
+        // ================================================================
+
+        const CLIENT_COLORS = ['color-0', 'color-1', 'color-2', 'color-3', 'color-4', 'color-5', 'color-6', 'color-7', 'color-8', 'color-9'];
+        const CARD_COLORS = ['card-color-0', 'card-color-1', 'card-color-2', 'card-color-3', 'card-color-4', 'card-color-5', 'card-color-6', 'card-color-7', 'card-color-8', 'card-color-9'];
+        const CLIENT_ICONS = ['👤', '👩', '👨', '🧑', '👩‍💻', '👨‍💻', '🧑‍💼', '👩‍🔬', '👨‍🚀', '🧑‍🎨'];
+
+        let clients = [];
+        let events = [];
+        let nextClientNum = 1;
+
+        // Client state (local cache)
+        class ClientState {
+            constructor(id, num) {
+                this.id = id;
+                this.num = num;
+                this.cachedVersion = null;
+                this.cachedBalance = null;
+                this.status = 'idle'; // idle | success | conflict
+                this.statusMsg = 'Not read yet — click Read first';
+            }
+        }
+
+        // Init with 2 clients
+        function init() {
+            addClient();
+            addClient();
+            refreshServerState();
+        }
+
+        function addClient() {
+            const num = nextClientNum++;
+            const id = `Client_${String.fromCharCode(64 + ((num - 1) % 26) + 1)}${num > 26 ? Math.floor((num - 1) / 26) : ''}`;
+            const client = new ClientState(id, num);
+            clients.push(client);
+            renderClients();
+        }
+
+        function removeClient(idx) {
+            if (clients.length <= 1) return;
+            clients.splice(idx, 1);
+            renderClients();
+        }
+
+        function renderClients() {
+            const grid = document.getElementById('clientsGrid');
+            grid.innerHTML = '';
+            clients.forEach((c, i) => {
+                const colorIdx = i % CLIENT_COLORS.length;
+                const icon = CLIENT_ICONS[i % CLIENT_ICONS.length];
+
+                const versionClass = c.cachedVersion === null ? 'none' : (c.status === 'conflict' ? 'stale' : 'fresh');
+                const stockClass = c.cachedBalance === null ? 'none' : (c.status === 'conflict' ? 'stale' : 'fresh');
+
+                const statusClass = c.status === 'idle' ? 'status-idle' : (c.status === 'success' ? 'status-success' : 'status-conflict');
+
+                grid.innerHTML += `
+                <div class="client-card ${CARD_COLORS[colorIdx]}" id="clientCard${i}">
+                    <div class="client-card-header">
+                        <div class="client-id ${CLIENT_COLORS[colorIdx]}">${icon} ${esc(c.id)}</div>
+                        <button class="client-remove" onclick="removeClient(${i})" title="Remove client">✕</button>
+                    </div>
+                    <div class="client-cache">
+                        <div class="cache-item">
+                            <div class="cache-label">Cached Version</div>
+                            <div class="cache-value ${versionClass}">${c.cachedVersion !== null ? c.cachedVersion : '—'}</div>
+                        </div>
+                        <div class="cache-item">
+                            <div class="cache-label">Cached Balance</div>
+                            <div class="cache-value ${stockClass}">${c.cachedBalance !== null ? '₹' + c.cachedBalance.toLocaleString() : '—'}</div>
+                        </div>
+                    </div>
+                    <div class="client-status ${statusClass}">${esc(c.statusMsg)}</div>
+                    <div class="client-actions">
+                        <button class="client-btn btn-read" onclick="clientRead(${i})">📖 Read</button>
+                        <button class="client-btn btn-update" onclick="clientUpdate(${i})">✏️ Debit (−₹1,000)</button>
+                    </div>
+                </div>`;
+            });
+        }
+
+        async function clientRead(idx) {
+            const c = clients[idx];
+            try {
+                const resp = await fetch(`/api/manual/read?client=${encodeURIComponent(c.id)}`);
+                const event = await resp.json();
+
+                c.cachedVersion = event.version;
+                c.cachedBalance = event.old_balance;
+                c.status = 'success';
+                c.statusMsg = `📖 Read OK — Version ${event.version}, Balance ₹${event.old_balance.toLocaleString()}`;
+
+                addEvent(event);
+                refreshServerState();
+                renderClients();
+            } catch (e) {
+                console.error('Read error:', e);
+            }
+        }
+
+        async function clientUpdate(idx) {
+            const c = clients[idx];
+            if (c.cachedVersion === null) {
+                c.status = 'conflict';
+                c.statusMsg = '⚠️ Must read first to get a version!';
+                renderClients();
+                return;
+            }
+            try {
+                const resp = await fetch(`/api/manual/update?client=${encodeURIComponent(c.id)}&amount=-1000&version=${c.cachedVersion}`);
+                const event = await resp.json();
+
+                if (event.success) {
+                    c.cachedVersion = null; // Invalidate cache — must re-read
+                    c.cachedBalance = null;
+                    c.status = 'success';
+                    c.statusMsg = event.message;
+                } else {
+                    c.status = 'conflict';
+                    c.statusMsg = event.message;
+                }
+
+                addEvent(event);
+                refreshServerState();
+                renderClients();
+
+                // Highlight the card briefly on conflict
+                if (!event.success) {
+                    const card = document.getElementById(`clientCard${idx}`);
+                    if (card) {
+                        card.style.boxShadow = '0 0 25px rgba(239, 68, 68, 0.4)';
+                        card.style.borderColor = 'rgba(239, 68, 68, 0.5)';
+                        setTimeout(() => {
+                            card.style.boxShadow = '';
+                            card.style.borderColor = '';
+                        }, 1500);
+                    }
+                }
+            } catch (e) {
+                console.error('Update error:', e);
+            }
+        }
+
+        function addEvent(event) {
+            events.push(event);
+            renderTimeline();
+        }
+
+        function renderTimeline() {
+            const body = document.getElementById('timelineBody');
+            document.getElementById('eventCount').textContent = `${events.length} event${events.length !== 1 ? 's' : ''}`;
+
+            if (events.length === 0) {
+                body.innerHTML = `
+                    <div class="timeline-empty">
+                        <div class="timeline-empty-icon">📋</div>
+                        <div class="timeline-empty-text">Click Read or Update on any client to start</div>
+                    </div>`;
+                return;
+            }
+
+            let html = '';
+            // Show newest first
+            for (let i = events.length - 1; i >= 0; i--) {
+                const ev = events[i];
+                const isRead = ev.action === 'READ';
+                const isSuccess = ev.success;
+                const badgeClass = isRead ? 'badge-read' : (isSuccess ? 'badge-success' : 'badge-conflict');
+                const badgeText = isRead ? '📖 READ' : (isSuccess ? '✓ UPDATE' : '✗ CONFLICT');
+
+                // Find color for this client
+                const clientIdx = clients.findIndex(c => c.id === ev.client_id);
+                const colorClass = clientIdx >= 0 ? CLIENT_COLORS[clientIdx % CLIENT_COLORS.length] : '';
+
+                html += `
+                <div class="event-item">
+                    <span class="event-num">#${ev.id}</span>
+                    <span class="event-badge ${badgeClass}">${badgeText}</span>
+                    <span class="event-client ${colorClass}">${esc(ev.client_id)}</span>
+                    <span class="event-msg">${esc(ev.message)}</span>
+                </div>`;
+            }
+
+            body.innerHTML = html;
+        }
+
+        async function refreshServerState() {
+            try {
+                const resp = await fetch('/api/manual/state');
+                const state = await resp.json();
+                if (state.resource) {
+                    document.getElementById('serverStock').textContent = '₹' + state.resource.balance.toLocaleString();
+                    document.getElementById('serverVersion').textContent = state.resource.version;
+                    document.getElementById('serverUpdater').textContent = state.resource.last_updated_by || 'system';
+                }
+            } catch (e) {
+                console.error('State fetch error:', e);
+            }
+        }
+
+        async function resetDemo() {
+            try {
+                await fetch('/api/manual/reset');
+                // Reset local client states
+                clients.forEach(c => {
+                    c.cachedVersion = null;
+                    c.cachedBalance = null;
+                    c.status = 'idle';
+                    c.statusMsg = 'Not read yet — click Read first';
+                });
+                events = [];
+                renderClients();
+                renderTimeline();
+                refreshServerState();
+            } catch (e) {
+                console.error('Reset error:', e);
+            }
+        }
+
+        function toggleGuide() {
+            const panel = document.getElementById('guidePanel');
+            panel.classList.toggle('visible');
+        }
+
+        function esc(str) {
+            if (!str) return '';
+            const div = document.createElement('div');
+            div.textContent = str;
+            return div.innerHTML;
+        }
+
+        // Boot
+        init();
+    </script>
+</body>
+
+</html>

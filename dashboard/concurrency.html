@@ -1,0 +1,1113 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Concurrency & Conflict Resolution Demo</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&display=swap');
+
+        :root {
+            --bg-primary: #0a0e1a;
+            --bg-secondary: #111827;
+            --bg-card: #1a1f35;
+            --bg-card-hover: #1f2545;
+            --border-color: #2a3055;
+            --border-glow: rgba(99, 102, 241, 0.3);
+            --text-primary: #f1f5f9;
+            --text-secondary: #94a3b8;
+            --text-muted: #64748b;
+            --accent-blue: #6366f1;
+            --accent-cyan: #22d3ee;
+            --accent-green: #10b981;
+            --accent-red: #ef4444;
+            --accent-amber: #f59e0b;
+            --accent-purple: #a855f7;
+            --gradient-1: linear-gradient(135deg, #6366f1, #8b5cf6);
+            --gradient-2: linear-gradient(135deg, #06b6d4, #22d3ee);
+            --gradient-3: linear-gradient(135deg, #10b981, #34d399);
+            --gradient-4: linear-gradient(135deg, #ef4444, #f87171);
+            --gradient-amber: linear-gradient(135deg, #f59e0b, #fbbf24);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background:
+                radial-gradient(ellipse at 20% 50%, rgba(99, 102, 241, 0.08) 0%, transparent 50%),
+                radial-gradient(ellipse at 80% 20%, rgba(34, 211, 238, 0.06) 0%, transparent 50%),
+                radial-gradient(ellipse at 50% 80%, rgba(168, 85, 247, 0.05) 0%, transparent 50%);
+            z-index: -1;
+            animation: bgPulse 8s ease-in-out infinite alternate;
+        }
+
+        @keyframes bgPulse {
+            0% {
+                opacity: 0.7;
+            }
+
+            100% {
+                opacity: 1;
+            }
+        }
+
+        /* Header */
+        .header {
+            background: rgba(17, 24, 39, 0.8);
+            backdrop-filter: blur(20px);
+            border-bottom: 1px solid var(--border-color);
+            padding: 0 2rem;
+            height: 72px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .header-left {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .logo {
+            width: 44px;
+            height: 44px;
+            background: var(--gradient-amber);
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.3rem;
+            box-shadow: 0 0 20px rgba(245, 158, 11, 0.3);
+        }
+
+        .header-title h1 {
+            font-size: 1.25rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, #f1f5f9, #cbd5e1);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .header-title span {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            font-weight: 500;
+            letter-spacing: 0.05em;
+            text-transform: uppercase;
+        }
+
+        .header-right {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .nav-link {
+            font-size: 0.82rem;
+            color: var(--text-secondary);
+            text-decoration: none;
+            padding: 0.4rem 1rem;
+            border-radius: 8px;
+            border: 1px solid var(--border-color);
+            transition: all 0.2s;
+        }
+
+        .nav-link:hover {
+            background: var(--bg-card);
+            color: var(--text-primary);
+            border-color: var(--border-glow);
+        }
+
+        /* Main Content */
+        .main {
+            max-width: 1600px;
+            margin: 0 auto;
+            padding: 1.5rem 2rem;
+        }
+
+        /* Run Button */
+        .controls {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 1.5rem;
+        }
+
+        .run-btn {
+            padding: 0.75rem 2rem;
+            border: none;
+            border-radius: 12px;
+            font-size: 0.95rem;
+            font-weight: 700;
+            cursor: pointer;
+            font-family: 'Inter', sans-serif;
+            background: var(--gradient-1);
+            color: white;
+            box-shadow: 0 4px 15px rgba(99, 102, 241, 0.4);
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .run-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 25px rgba(99, 102, 241, 0.5);
+        }
+
+        .run-btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .run-btn .spinner {
+            width: 16px;
+            height: 16px;
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            border-top-color: white;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+            display: none;
+        }
+
+        .run-btn.loading .spinner {
+            display: inline-block;
+        }
+
+        .run-btn.loading .btn-text {
+            display: none;
+        }
+
+        @keyframes spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+        .scenario-info {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .scenario-info code {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.78rem;
+            padding: 0.15rem 0.5rem;
+            border-radius: 6px;
+            background: rgba(99, 102, 241, 0.1);
+            border: 1px solid rgba(99, 102, 241, 0.2);
+            color: #818cf8;
+        }
+
+        /* Scenario Diagram */
+        .scenario-panel {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            padding: 1.5rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .scenario-title {
+            font-size: 0.9rem;
+            font-weight: 600;
+            margin-bottom: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .client-diagram {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 1rem;
+            flex-wrap: wrap;
+        }
+
+        .client-node {
+            text-align: center;
+            padding: 0.8rem 1.2rem;
+            border-radius: 12px;
+            border: 1px solid var(--border-color);
+            background: rgba(26, 31, 53, 0.5);
+            min-width: 120px;
+            transition: all 0.3s;
+        }
+
+        .client-node.active {
+            border-color: rgba(16, 185, 129, 0.4);
+            box-shadow: 0 0 15px rgba(16, 185, 129, 0.1);
+        }
+
+        .client-node-icon {
+            font-size: 1.5rem;
+            margin-bottom: 0.3rem;
+        }
+
+        .client-node-label {
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        .client-node-sub {
+            font-size: 0.7rem;
+            color: var(--text-muted);
+        }
+
+        .arrow-node {
+            font-size: 1.2rem;
+            color: var(--text-muted);
+        }
+
+        .server-node {
+            padding: 1rem 2rem;
+            border-radius: 14px;
+            background: var(--gradient-1);
+            color: white;
+            text-align: center;
+            box-shadow: 0 4px 20px rgba(99, 102, 241, 0.3);
+        }
+
+        .server-node-label {
+            font-size: 0.9rem;
+            font-weight: 700;
+        }
+
+        .server-node-sub {
+            font-size: 0.7rem;
+            opacity: 0.8;
+        }
+
+        /* Strategy Cards Grid */
+        .strategy-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .strategy-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            padding: 1.25rem;
+            position: relative;
+            overflow: hidden;
+            transition: all 0.3s;
+        }
+
+        .strategy-card:hover {
+            background: var(--bg-card-hover);
+            border-color: var(--border-glow);
+            transform: translateY(-2px);
+        }
+
+        .strategy-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 3px;
+            border-radius: 16px 16px 0 0;
+        }
+
+        .strategy-card:nth-child(1)::before {
+            background: var(--gradient-4);
+        }
+
+        .strategy-card:nth-child(2)::before {
+            background: var(--gradient-amber);
+        }
+
+        .strategy-card:nth-child(3)::before {
+            background: var(--gradient-1);
+        }
+
+        .strategy-card:nth-child(4)::before {
+            background: var(--gradient-3);
+        }
+
+        .strategy-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 0.75rem;
+        }
+
+        .strategy-name {
+            font-size: 0.82rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+        }
+
+        .strategy-card:nth-child(1) .strategy-name {
+            color: var(--accent-red);
+        }
+
+        .strategy-card:nth-child(2) .strategy-name {
+            color: var(--accent-amber);
+        }
+
+        .strategy-card:nth-child(3) .strategy-name {
+            color: #818cf8;
+        }
+
+        .strategy-card:nth-child(4) .strategy-name {
+            color: var(--accent-green);
+        }
+
+        .strategy-icon {
+            width: 36px;
+            height: 36px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.1rem;
+        }
+
+        .strategy-card:nth-child(1) .strategy-icon {
+            background: rgba(239, 68, 68, 0.15);
+        }
+
+        .strategy-card:nth-child(2) .strategy-icon {
+            background: rgba(245, 158, 11, 0.15);
+        }
+
+        .strategy-card:nth-child(3) .strategy-icon {
+            background: rgba(99, 102, 241, 0.15);
+        }
+
+        .strategy-card:nth-child(4) .strategy-icon {
+            background: rgba(16, 185, 129, 0.15);
+        }
+
+        .strategy-stock {
+            font-size: 2rem;
+            font-weight: 800;
+            font-family: 'JetBrains Mono', monospace;
+            line-height: 1;
+            margin-bottom: 0.25rem;
+        }
+
+        .strategy-card:nth-child(1) .strategy-stock {
+            color: #f87171;
+        }
+
+        .strategy-card:nth-child(2) .strategy-stock {
+            color: #fbbf24;
+        }
+
+        .strategy-card:nth-child(3) .strategy-stock {
+            color: #818cf8;
+        }
+
+        .strategy-card:nth-child(4) .strategy-stock {
+            color: #34d399;
+        }
+
+        .strategy-expected {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            margin-bottom: 0.5rem;
+        }
+
+        .strategy-meta {
+            display: flex;
+            flex-direction: column;
+            gap: 0.3rem;
+        }
+
+        .meta-row {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.75rem;
+        }
+
+        .meta-label {
+            color: var(--text-muted);
+        }
+
+        .meta-value {
+            font-family: 'JetBrains Mono', monospace;
+            font-weight: 600;
+            color: var(--text-secondary);
+        }
+
+        .status-tag {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.3rem;
+            padding: 0.2rem 0.6rem;
+            border-radius: 9999px;
+            font-size: 0.7rem;
+            font-weight: 700;
+        }
+
+        .tag-correct {
+            background: rgba(16, 185, 129, 0.15);
+            color: #34d399;
+            border: 1px solid rgba(16, 185, 129, 0.3);
+        }
+
+        .tag-race {
+            background: rgba(239, 68, 68, 0.15);
+            color: #f87171;
+            border: 1px solid rgba(239, 68, 68, 0.3);
+        }
+
+        .tag-consistent {
+            background: rgba(99, 102, 241, 0.15);
+            color: #818cf8;
+            border: 1px solid rgba(99, 102, 241, 0.3);
+        }
+
+        /* Bottom Grid */
+        .bottom-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .panel {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            overflow: hidden;
+        }
+
+        .panel-header {
+            padding: 1rem 1.5rem;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .panel-title {
+            font-size: 0.95rem;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .panel-badge {
+            font-size: 0.7rem;
+            padding: 0.15rem 0.5rem;
+            border-radius: 9999px;
+            font-weight: 600;
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        .badge-blue {
+            background: rgba(99, 102, 241, 0.15);
+            color: #818cf8;
+            border: 1px solid rgba(99, 102, 241, 0.3);
+        }
+
+        /* Operation Log Table */
+        .log-container {
+            max-height: 400px;
+            overflow-y: auto;
+        }
+
+        .log-container::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .log-container::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        .log-container::-webkit-scrollbar-thumb {
+            background: var(--border-color);
+            border-radius: 3px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th {
+            padding: 0.6rem 1rem;
+            font-size: 0.7rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            color: var(--text-muted);
+            text-align: left;
+            position: sticky;
+            top: 0;
+            background: var(--bg-card);
+            z-index: 1;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        td {
+            padding: 0.5rem 1rem;
+            font-size: 0.78rem;
+            border-bottom: 1px solid rgba(42, 48, 85, 0.5);
+        }
+
+        tr {
+            transition: background 0.15s;
+        }
+
+        tr:hover td {
+            background: rgba(99, 102, 241, 0.05);
+        }
+
+        .mono {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.75rem;
+        }
+
+        /* Consistency Panel */
+        .consistency-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 0.75rem;
+            padding: 1.25rem;
+        }
+
+        .consistency-item {
+            text-align: center;
+            padding: 1rem;
+            border-radius: 12px;
+            border: 1px solid var(--border-color);
+            background: rgba(26, 31, 53, 0.5);
+        }
+
+        .consistency-client {
+            font-size: 0.75rem;
+            font-weight: 600;
+            color: var(--text-secondary);
+            margin-bottom: 0.5rem;
+        }
+
+        .consistency-value {
+            font-size: 1.5rem;
+            font-weight: 800;
+            font-family: 'JetBrains Mono', monospace;
+            color: var(--accent-green);
+        }
+
+        .consistency-version {
+            font-size: 0.7rem;
+            color: var(--text-muted);
+            margin-top: 0.25rem;
+        }
+
+        /* Empty / loading states */
+        .empty-state {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 3rem;
+            color: var(--text-muted);
+        }
+
+        .empty-state-icon {
+            font-size: 2.5rem;
+            margin-bottom: 1rem;
+        }
+
+        .empty-state-text {
+            font-size: 0.85rem;
+        }
+
+        /* Explanation Panel */
+        .explanation-panel {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            padding: 1.5rem;
+        }
+
+        .explanation-panel h3 {
+            font-size: 0.9rem;
+            font-weight: 700;
+            margin-bottom: 0.75rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .explanation-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 1rem;
+        }
+
+        .explanation-item {
+            padding: 1rem;
+            border-radius: 10px;
+            border: 1px solid var(--border-color);
+            background: rgba(26, 31, 53, 0.5);
+        }
+
+        .explanation-item h4 {
+            font-size: 0.82rem;
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+        }
+
+        .explanation-item p {
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+            line-height: 1.5;
+        }
+
+        /* Responsive */
+        @media (max-width: 1200px) {
+            .strategy-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+
+            .bottom-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .explanation-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .consistency-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+
+        @media (max-width: 768px) {
+            .strategy-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .client-diagram {
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <!-- Header -->
+    <header class="header">
+        <div class="header-left">
+            <div class="logo">🔒</div>
+            <div class="header-title">
+                <h1>Concurrency & Conflict Resolution</h1>
+                <span>Race Conditions • Locking • Version Control • Consistency</span>
+            </div>
+        </div>
+        <div class="header-right">
+            <a href="/manual_demo.html" class="nav-link">🖐️ Manual Conflict Demo</a>
+            <a href="/" class="nav-link">← Fraud Detection Dashboard</a>
+        </div>
+    </header>
+
+    <main class="main">
+        <!-- Controls -->
+        <div class="controls">
+            <button class="run-btn" id="runBtn" onclick="runSimulation()">
+                <div class="spinner"></div>
+                <span class="btn-text">▶ Run Concurrency Simulation</span>
+            </button>
+            <div class="scenario-info">
+                <span>Scenario:</span>
+                <code>4 clients × 5 ops each</code>
+                <span>debiting</span>
+                <code>Balance = ₹10,000</code>
+                <span>by</span>
+                <code>−₹1,000 per op</code>
+            </div>
+        </div>
+
+        <!-- Scenario Diagram -->
+        <div class="scenario-panel">
+            <div class="scenario-title">🔀 Concurrent Access Scenario</div>
+            <div class="client-diagram">
+                <div class="client-node" id="clientNode1">
+                    <div class="client-node-icon">👤</div>
+                    <div class="client-node-label">Client 1</div>
+                    <div class="client-node-sub">Update & Read</div>
+                </div>
+                <div class="client-node" id="clientNode2">
+                    <div class="client-node-icon">👤</div>
+                    <div class="client-node-label">Client 2</div>
+                    <div class="client-node-sub">Update & Read</div>
+                </div>
+                <div class="arrow-node">→</div>
+                <div class="server-node">
+                    <div class="server-node-label">🗄️ UPI Account</div>
+                    <div class="server-node-sub">Balance = ₹<span id="serverStock">10,000</span></div>
+                </div>
+                <div class="arrow-node">←</div>
+                <div class="client-node" id="clientNode3">
+                    <div class="client-node-icon">👤</div>
+                    <div class="client-node-label">Client 3</div>
+                    <div class="client-node-sub">Update & Read</div>
+                </div>
+                <div class="client-node" id="clientNode4">
+                    <div class="client-node-icon">👤</div>
+                    <div class="client-node-label">Client 4</div>
+                    <div class="client-node-sub">Update & Read</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Strategy Results -->
+        <div class="strategy-grid" id="strategyGrid">
+            <!-- Unsafe -->
+            <div class="strategy-card">
+                <div class="strategy-header">
+                    <span class="strategy-name">⚠️ Unsafe (No Lock)</span>
+                    <div class="strategy-icon">💥</div>
+                </div>
+                <div class="strategy-stock" id="unsafeStock">—</div>
+                <div class="strategy-expected" id="unsafeExpected">Expected: —</div>
+                <div class="strategy-meta" id="unsafeMeta">
+                    <div class="meta-row"><span class="meta-label">Status</span><span class="meta-value">Pending</span>
+                    </div>
+                </div>
+            </div>
+            <!-- LWW -->
+            <div class="strategy-card">
+                <div class="strategy-header">
+                    <span class="strategy-name">🕐 Last Write Wins</span>
+                    <div class="strategy-icon">📝</div>
+                </div>
+                <div class="strategy-stock" id="lwwStock">—</div>
+                <div class="strategy-expected" id="lwwExpected">Expected: —</div>
+                <div class="strategy-meta" id="lwwMeta">
+                    <div class="meta-row"><span class="meta-label">Status</span><span class="meta-value">Pending</span>
+                    </div>
+                </div>
+            </div>
+            <!-- Lock -->
+            <div class="strategy-card">
+                <div class="strategy-header">
+                    <span class="strategy-name">🔒 Mutex Locking</span>
+                    <div class="strategy-icon">🛡️</div>
+                </div>
+                <div class="strategy-stock" id="lockStock">—</div>
+                <div class="strategy-expected" id="lockExpected">Expected: —</div>
+                <div class="strategy-meta" id="lockMeta">
+                    <div class="meta-row"><span class="meta-label">Status</span><span class="meta-value">Pending</span>
+                    </div>
+                </div>
+            </div>
+            <!-- Version -->
+            <div class="strategy-card">
+                <div class="strategy-header">
+                    <span class="strategy-name">🔢 Version Control</span>
+                    <div class="strategy-icon">📋</div>
+                </div>
+                <div class="strategy-stock" id="versionStock">—</div>
+                <div class="strategy-expected" id="versionExpected">Expected: —</div>
+                <div class="strategy-meta" id="versionMeta">
+                    <div class="meta-row"><span class="meta-label">Status</span><span class="meta-value">Pending</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Bottom Grid -->
+        <div class="bottom-grid">
+            <!-- Operation Log -->
+            <div class="panel">
+                <div class="panel-header">
+                    <div class="panel-title">📋 Operation Log</div>
+                    <div>
+                        <select id="logFilter" onchange="filterLogs()"
+                            style="background: var(--bg-secondary); color: var(--text-primary); border: 1px solid var(--border-color); border-radius: 8px; padding: 0.3rem 0.6rem; font-size: 0.78rem; font-family: 'Inter', sans-serif;">
+                            <option value="all">All Strategies</option>
+                            <option value="unsafe">Unsafe</option>
+                            <option value="lww">Last Write Wins</option>
+                            <option value="lock">Mutex Lock</option>
+                            <option value="version">Version Control</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="log-container" id="logContainer">
+                    <div class="empty-state">
+                        <div class="empty-state-icon">📋</div>
+                        <div class="empty-state-text">Run simulation to see operation logs</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Consistency Check -->
+            <div class="panel">
+                <div class="panel-header">
+                    <div class="panel-title">🎯 Consistency Verification</div>
+                    <span class="panel-badge badge-blue" id="consistencyBadge">Not run</span>
+                </div>
+                <div id="consistencyContainer">
+                    <div class="empty-state">
+                        <div class="empty-state-icon">🔍</div>
+                        <div class="empty-state-text">Run simulation to verify consistency</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Explanation -->
+        <div class="explanation-panel">
+            <h3>📚 How Conflict Resolution Strategies Work</h3>
+            <div class="explanation-grid">
+                <div class="explanation-item">
+                    <h4 style="color: var(--accent-amber);">🕐 Last Write Wins (LWW)</h4>
+                    <p>The latest update (by timestamp) overwrites previous ones. Simple but may discard valid
+                        concurrent updates. Example: Client A writes at 10:01, Client B at 10:02 → Client B's value
+                        persists.</p>
+                </div>
+                <div class="explanation-item">
+                    <h4 style="color: #818cf8;">🔒 Mutex Locking</h4>
+                    <p>Only one client can modify the resource at a time. Others must wait (block) until the lock is
+                        released. Guarantees correctness but may reduce throughput under high contention.</p>
+                </div>
+                <div class="explanation-item">
+                    <h4 style="color: var(--accent-green);">🔢 Version Control (Optimistic)</h4>
+                    <p>Each update includes a version number. The update only succeeds if the version matches. Stale
+                        versions are rejected, and the client must retry. No blocking needed.</p>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        // =============================================================
+        //  CONCURRENCY DASHBOARD ENGINE
+        // =============================================================
+
+        let allResults = null;
+        let allLogs = [];
+
+        async function runSimulation() {
+            const btn = document.getElementById('runBtn');
+            btn.classList.add('loading');
+            btn.disabled = true;
+
+            // Animate client nodes
+            for (let i = 1; i <= 4; i++) {
+                const node = document.getElementById('clientNode' + i);
+                node.classList.add('active');
+            }
+
+            try {
+                const resp = await fetch('/api/concurrency/run');
+                if (!resp.ok) throw new Error('Simulation failed');
+                allResults = await resp.json();
+                updateStrategyCards();
+                collectAllLogs();
+                renderLogs();
+                renderConsistency();
+            } catch (e) {
+                console.error('Simulation error:', e);
+            } finally {
+                btn.classList.remove('loading');
+                btn.disabled = false;
+            }
+        }
+
+        function updateStrategyCards() {
+            const strategies = [
+                { key: 'unsafe', prefix: 'unsafe' },
+                { key: 'lww', prefix: 'lww' },
+                { key: 'lock', prefix: 'lock' },
+                { key: 'version', prefix: 'version' },
+            ];
+
+            for (const s of strategies) {
+                const r = allResults[s.key];
+                if (!r) continue;
+
+                document.getElementById(s.prefix + 'Stock').textContent = '₹' + r.final_balance.toLocaleString();
+                document.getElementById(s.prefix + 'Expected').textContent =
+                    `Expected: ₹${r.expected_balance.toLocaleString()} | Initial: ₹${r.initial_balance.toLocaleString()}`;
+
+                const statusTag = r.is_correct
+                    ? '<span class="status-tag tag-correct">✓ Correct</span>'
+                    : '<span class="status-tag tag-race">✗ Race Condition</span>';
+
+                const consistTag = r.all_consistent
+                    ? '<span class="status-tag tag-consistent">Consistent</span>'
+                    : '<span class="status-tag tag-race">Inconsistent</span>';
+
+                document.getElementById(s.prefix + 'Meta').innerHTML = `
+                <div class="meta-row">
+                    <span class="meta-label">Result</span>
+                    <span class="meta-value">${statusTag}</span>
+                </div>
+                <div class="meta-row">
+                    <span class="meta-label">Consistency</span>
+                    <span class="meta-value">${consistTag}</span>
+                </div>
+                <div class="meta-row">
+                    <span class="meta-label">Conflicts</span>
+                    <span class="meta-value">${r.total_conflicts}</span>
+                </div>
+                <div class="meta-row">
+                    <span class="meta-label">Successes</span>
+                    <span class="meta-value">${r.total_successes}/${r.total_ops}</span>
+                </div>
+                <div class="meta-row">
+                    <span class="meta-label">Duration</span>
+                    <span class="meta-value">${r.duration}</span>
+                </div>
+            `;
+            }
+
+            // Update server balance display
+            const lockResult = allResults['lock'];
+            if (lockResult) {
+                document.getElementById('serverStock').textContent = '₹' + lockResult.final_balance.toLocaleString();
+            }
+        }
+
+        function collectAllLogs() {
+            allLogs = [];
+            for (const [strategy, result] of Object.entries(allResults)) {
+                if (result.logs) {
+                    for (const log of result.logs) {
+                        allLogs.push({ ...log, _strategy: strategy });
+                    }
+                }
+            }
+        }
+
+        function renderLogs() {
+            const filter = document.getElementById('logFilter').value;
+            const container = document.getElementById('logContainer');
+
+            let logs = allLogs;
+            if (filter !== 'all') {
+                logs = allLogs.filter(l => l.strategy === filter || l._strategy === filter);
+            }
+
+            if (logs.length === 0) {
+                container.innerHTML = `
+                <div class="empty-state">
+                    <div class="empty-state-icon">📋</div>
+                    <div class="empty-state-text">No operations for this filter</div>
+                </div>`;
+                return;
+            }
+
+            // Show update logs only (skip reads for clarity unless no updates)
+            const updateLogs = logs.filter(l => l.action === 'UPDATE');
+            const displayLogs = updateLogs.length > 0 ? updateLogs : logs;
+
+            let html = `<table><thead><tr>
+            <th>Client</th>
+            <th>Strategy</th>
+            <th>Action</th>
+            <th>Old</th>
+            <th>New</th>
+            <th>Status</th>
+            <th>Info</th>
+        </tr></thead><tbody>`;
+
+            for (const log of displayLogs.slice(0, 100)) {
+                const statusClass = log.success ? 'tag-correct' : 'tag-race';
+                const statusText = log.success ? '✓ OK' : '✗ FAIL';
+                html += `<tr>
+                <td class="mono">${esc(log.client_id)}</td>
+                <td class="mono">${esc(log.strategy)}</td>
+                <td class="mono">${log.action}</td>
+                <td class="mono">${log.old_value}</td>
+                <td class="mono">${log.new_value}</td>
+                <td><span class="status-tag ${statusClass}">${statusText}</span></td>
+                <td style="font-size: 0.72rem; color: var(--text-muted); max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${esc(log.conflict_info || '')}</td>
+            </tr>`;
+            }
+
+            html += '</tbody></table>';
+            container.innerHTML = html;
+        }
+
+        function filterLogs() {
+            renderLogs();
+        }
+
+        function renderConsistency() {
+            const container = document.getElementById('consistencyContainer');
+            const badge = document.getElementById('consistencyBadge');
+
+            // Use the lock strategy for consistency check (it's always correct)
+            const lockResult = allResults['lock'];
+            if (!lockResult || !lockResult.consistency_check) {
+                badge.textContent = 'No data';
+                return;
+            }
+
+            const checks = lockResult.consistency_check;
+            const allSame = checks.every(c => c.balance === checks[0].balance);
+
+            badge.textContent = allSame ? '✓ All Consistent' : '✗ Inconsistent';
+
+            let html = '<div style="padding: 1rem 1.5rem 0.5rem;"><p style="font-size: 0.82rem; color: var(--text-secondary); margin-bottom: 1rem;">After all concurrent writes complete, every client reads the resource. All clients must see <strong>the same final state</strong>:</p></div>';
+            html += '<div class="consistency-grid">';
+
+            for (const c of checks) {
+                html += `
+                <div class="consistency-item">
+                    <div class="consistency-client">👤 ${esc(c.client_id)}</div>
+                    <div class="consistency-value">₹${c.balance.toLocaleString()}</div>
+                    <div class="consistency-version">Version: ${c.version}</div>
+                </div>`;
+            }
+
+            html += '</div>';
+
+            // Add comparison for all strategies
+            html += '<div style="padding: 0 1.5rem 1.25rem;"><p style="font-size: 0.78rem; color: var(--text-muted); margin-top: 0.75rem;">✓ All 4 clients see <strong style="color: var(--accent-green);">Balance = ₹' + checks[0].balance.toLocaleString() + '</strong> — data consistency proven.</p></div>';
+
+            container.innerHTML = html;
+        }
+
+        function esc(str) {
+            if (!str) return '';
+            const div = document.createElement('div');
+            div.textContent = str;
+            return div.innerHTML;
+        }
+    </script>
+</body>
+
+</html>

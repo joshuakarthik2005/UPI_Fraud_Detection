@@ -1,0 +1,1256 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fraud Detection Command Center</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&display=swap');
+
+        :root {
+            --bg-primary: #0a0e1a;
+            --bg-secondary: #111827;
+            --bg-card: #1a1f35;
+            --bg-card-hover: #1f2545;
+            --border-color: #2a3055;
+            --border-glow: rgba(99, 102, 241, 0.3);
+            --text-primary: #f1f5f9;
+            --text-secondary: #94a3b8;
+            --text-muted: #64748b;
+            --accent-blue: #6366f1;
+            --accent-blue-glow: rgba(99, 102, 241, 0.15);
+            --accent-cyan: #22d3ee;
+            --accent-green: #10b981;
+            --accent-green-glow: rgba(16, 185, 129, 0.15);
+            --accent-red: #ef4444;
+            --accent-red-glow: rgba(239, 68, 68, 0.15);
+            --accent-amber: #f59e0b;
+            --accent-amber-glow: rgba(245, 158, 11, 0.15);
+            --accent-purple: #a855f7;
+            --gradient-1: linear-gradient(135deg, #6366f1, #8b5cf6);
+            --gradient-2: linear-gradient(135deg, #06b6d4, #22d3ee);
+            --gradient-3: linear-gradient(135deg, #10b981, #34d399);
+            --gradient-4: linear-gradient(135deg, #ef4444, #f87171);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* Animated background */
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background:
+                radial-gradient(ellipse at 20% 50%, rgba(99, 102, 241, 0.08) 0%, transparent 50%),
+                radial-gradient(ellipse at 80% 20%, rgba(34, 211, 238, 0.06) 0%, transparent 50%),
+                radial-gradient(ellipse at 50% 80%, rgba(168, 85, 247, 0.05) 0%, transparent 50%);
+            z-index: -1;
+            animation: bgPulse 8s ease-in-out infinite alternate;
+        }
+
+        @keyframes bgPulse {
+            0% { opacity: 0.7; }
+            100% { opacity: 1; }
+        }
+
+        /* Header */
+        .header {
+            background: rgba(17, 24, 39, 0.8);
+            backdrop-filter: blur(20px);
+            border-bottom: 1px solid var(--border-color);
+            padding: 0 2rem;
+            height: 72px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .header-left {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .logo {
+            width: 44px; height: 44px;
+            background: var(--gradient-1);
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.3rem;
+            box-shadow: 0 0 20px rgba(99, 102, 241, 0.3);
+            animation: logoPulse 3s ease-in-out infinite;
+        }
+
+        @keyframes logoPulse {
+            0%, 100% { box-shadow: 0 0 20px rgba(99, 102, 241, 0.3); }
+            50% { box-shadow: 0 0 30px rgba(99, 102, 241, 0.5); }
+        }
+
+        .header-title h1 {
+            font-size: 1.25rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, #f1f5f9, #cbd5e1);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            letter-spacing: -0.02em;
+        }
+
+        .header-title span {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            font-weight: 500;
+            letter-spacing: 0.05em;
+            text-transform: uppercase;
+        }
+
+        .header-right {
+            display: flex;
+            align-items: center;
+            gap: 1.5rem;
+        }
+
+        .status-badge {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.4rem 1rem;
+            border-radius: 9999px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            border: 1px solid;
+        }
+
+        .status-live {
+            background: var(--accent-green-glow);
+            border-color: rgba(16, 185, 129, 0.3);
+            color: var(--accent-green);
+        }
+
+        .status-live .dot {
+            width: 8px; height: 8px;
+            background: var(--accent-green);
+            border-radius: 50%;
+            animation: blink 1.5s ease-in-out infinite;
+        }
+
+        .status-offline {
+            background: var(--accent-red-glow);
+            border-color: rgba(239, 68, 68, 0.3);
+            color: var(--accent-red);
+        }
+
+        .status-offline .dot {
+            width: 8px; height: 8px;
+            background: var(--accent-red);
+            border-radius: 50%;
+        }
+
+        @keyframes blink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.3; }
+        }
+
+        .clock {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+        }
+
+        /* Main Content */
+        .main {
+            max-width: 1600px;
+            margin: 0 auto;
+            padding: 1.5rem 2rem;
+        }
+
+        /* Stats Grid */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .stat-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            padding: 1.25rem 1.5rem;
+            position: relative;
+            overflow: hidden;
+            transition: all 0.3s ease;
+        }
+
+        .stat-card:hover {
+            background: var(--bg-card-hover);
+            border-color: var(--border-glow);
+            transform: translateY(-2px);
+        }
+
+        .stat-card::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0;
+            height: 3px;
+            border-radius: 16px 16px 0 0;
+        }
+
+        .stat-card:nth-child(1)::before { background: var(--gradient-1); }
+        .stat-card:nth-child(2)::before { background: var(--gradient-4); }
+        .stat-card:nth-child(3)::before { background: var(--gradient-2); }
+        .stat-card:nth-child(4)::before { background: var(--gradient-3); }
+
+        .stat-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 0.75rem;
+        }
+
+        .stat-label {
+            font-size: 0.8rem;
+            font-weight: 500;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+        }
+
+        .stat-icon {
+            width: 36px; height: 36px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.1rem;
+        }
+
+        .stat-card:nth-child(1) .stat-icon { background: var(--accent-blue-glow); }
+        .stat-card:nth-child(2) .stat-icon { background: var(--accent-red-glow); }
+        .stat-card:nth-child(3) .stat-icon { background: rgba(34, 211, 238, 0.15); }
+        .stat-card:nth-child(4) .stat-icon { background: var(--accent-green-glow); }
+
+        .stat-value {
+            font-size: 2rem;
+            font-weight: 800;
+            letter-spacing: -0.03em;
+            font-family: 'JetBrains Mono', monospace;
+            line-height: 1;
+            margin-bottom: 0.25rem;
+        }
+
+        .stat-card:nth-child(1) .stat-value { color: #818cf8; }
+        .stat-card:nth-child(2) .stat-value { color: #f87171; }
+        .stat-card:nth-child(3) .stat-value { color: var(--accent-cyan); }
+        .stat-card:nth-child(4) .stat-value { color: var(--accent-green); }
+
+        .stat-sub {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+        }
+
+        /* Content Grid */
+        .content-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .panel {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            overflow: hidden;
+        }
+
+        .panel-header {
+            padding: 1rem 1.5rem;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .panel-title {
+            font-size: 0.95rem;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .panel-badge {
+            font-size: 0.7rem;
+            padding: 0.15rem 0.5rem;
+            border-radius: 9999px;
+            font-weight: 600;
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        .badge-red {
+            background: var(--accent-red-glow);
+            color: var(--accent-red);
+            border: 1px solid rgba(239, 68, 68, 0.3);
+        }
+
+        .badge-blue {
+            background: var(--accent-blue-glow);
+            color: #818cf8;
+            border: 1px solid rgba(99, 102, 241, 0.3);
+        }
+
+        /* Fraud Table */
+        .fraud-table-container {
+            max-height: 420px;
+            overflow-y: auto;
+        }
+
+        .fraud-table-container::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .fraud-table-container::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        .fraud-table-container::-webkit-scrollbar-thumb {
+            background: var(--border-color);
+            border-radius: 3px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th {
+            padding: 0.7rem 1rem;
+            font-size: 0.7rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            color: var(--text-muted);
+            text-align: left;
+            position: sticky;
+            top: 0;
+            background: var(--bg-card);
+            z-index: 1;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        td {
+            padding: 0.65rem 1rem;
+            font-size: 0.82rem;
+            border-bottom: 1px solid rgba(42, 48, 85, 0.5);
+        }
+
+        tr {
+            transition: background 0.15s;
+        }
+
+        tr:hover td {
+            background: rgba(99, 102, 241, 0.05);
+        }
+
+        .fraud-row td {
+            animation: fraudFlash 0.6s ease-out;
+        }
+
+        @keyframes fraudFlash {
+            0% { background: rgba(239, 68, 68, 0.2); }
+            100% { background: transparent; }
+        }
+
+        .amount {
+            font-family: 'JetBrains Mono', monospace;
+            font-weight: 600;
+        }
+
+        .amount-fraud {
+            color: var(--accent-red);
+        }
+
+        .amount-normal {
+            color: var(--accent-green);
+        }
+
+        .fraud-tag {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.3rem;
+            padding: 0.15rem 0.6rem;
+            border-radius: 9999px;
+            font-size: 0.7rem;
+            font-weight: 600;
+        }
+
+        .tag-fraud {
+            background: rgba(239, 68, 68, 0.15);
+            color: #f87171;
+            border: 1px solid rgba(239, 68, 68, 0.3);
+        }
+
+        .tag-safe {
+            background: rgba(16, 185, 129, 0.12);
+            color: #34d399;
+            border: 1px solid rgba(16, 185, 129, 0.25);
+        }
+
+        .sender-id {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.78rem;
+            color: var(--accent-cyan);
+        }
+
+        .timestamp {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.75rem;
+            color: var(--text-muted);
+        }
+
+        /* Charts Area */
+        .chart-area {
+            padding: 1.5rem;
+            height: 420px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Canvas charts */
+        .chart-canvas {
+            flex: 1;
+            position: relative;
+        }
+
+        canvas {
+            width: 100% !important;
+            height: 100% !important;
+        }
+
+        /* Bottom Grid */
+        .bottom-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 1rem;
+        }
+
+        /* EWMA Leaderboard */
+        .ewma-list {
+            max-height: 320px;
+            overflow-y: auto;
+            padding: 0.5rem 0;
+        }
+
+        .ewma-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0.6rem 1.5rem;
+            transition: background 0.15s;
+        }
+
+        .ewma-item:hover {
+            background: rgba(99, 102, 241, 0.05);
+        }
+
+        .ewma-rank {
+            width: 24px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            font-weight: 600;
+        }
+
+        .ewma-user {
+            flex: 1;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.82rem;
+            color: var(--text-primary);
+        }
+
+        .ewma-value {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.82rem;
+            font-weight: 600;
+            color: var(--accent-amber);
+        }
+
+        /* Pipeline Architecture */
+        .architecture {
+            padding: 1.5rem;
+        }
+
+        .arch-flow {
+            display: flex;
+            flex-direction: column;
+            gap: 0.4rem;
+        }
+
+        .arch-node {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            padding: 0.6rem 1rem;
+            border-radius: 10px;
+            border: 1px solid var(--border-color);
+            background: rgba(26, 31, 53, 0.5);
+            transition: all 0.3s;
+        }
+
+        .arch-node:hover {
+            border-color: var(--border-glow);
+            background: rgba(99, 102, 241, 0.05);
+        }
+
+        .arch-node-icon {
+            width: 32px; height: 32px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.9rem;
+            flex-shrink: 0;
+        }
+
+        .arch-node-text {
+            font-size: 0.82rem;
+            font-weight: 500;
+        }
+
+        .arch-arrow {
+            text-align: center;
+            color: var(--text-muted);
+            font-size: 0.8rem;
+            padding-left: 0.5rem;
+        }
+
+        .arch-node-active {
+            border-color: rgba(16, 185, 129, 0.4);
+            box-shadow: 0 0 15px rgba(16, 185, 129, 0.1);
+        }
+
+        .arch-node-active .arch-node-icon {
+            animation: nodeGlow 2s ease-in-out infinite;
+        }
+
+        @keyframes nodeGlow {
+            0%, 100% { box-shadow: 0 0 8px rgba(16, 185, 129, 0.3); }
+            50% { box-shadow: 0 0 15px rgba(16, 185, 129, 0.5); }
+        }
+
+        /* Rate Chart */
+        .rate-chart-area {
+            padding: 1.5rem;
+            height: 320px;
+        }
+
+        /* Responsive */
+        @media (max-width: 1200px) {
+            .stats-grid { grid-template-columns: repeat(2, 1fr); }
+            .content-grid { grid-template-columns: 1fr; }
+            .bottom-grid { grid-template-columns: 1fr; }
+        }
+
+        /* Loading overlay */
+        .loading-overlay {
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: var(--bg-primary);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 9999;
+            transition: opacity 0.5s;
+        }
+
+        .loading-overlay.hidden {
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .loader {
+            width: 50px; height: 50px;
+            border: 3px solid var(--border-color);
+            border-top-color: var(--accent-blue);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-bottom: 1.5rem;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .loading-text {
+            font-size: 0.9rem;
+            color: var(--text-secondary);
+            font-weight: 500;
+        }
+
+        /* Empty state */
+        .empty-state {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 3rem;
+            color: var(--text-muted);
+        }
+
+        .empty-state-icon {
+            font-size: 2.5rem;
+            margin-bottom: 1rem;
+        }
+
+        .empty-state-text {
+            font-size: 0.85rem;
+        }
+    </style>
+</head>
+<body>
+    <!-- Loading -->
+    <div class="loading-overlay" id="loadingOverlay">
+        <div class="loader"></div>
+        <div class="loading-text">Connecting to Fraud Detection Pipeline...</div>
+    </div>
+
+    <!-- Header -->
+    <header class="header">
+        <div class="header-left">
+            <div class="logo">🛡️</div>
+            <div class="header-title">
+                <h1>Fraud Detection Command Center</h1>
+                <span>Real-Time UPI Transaction Monitoring • Apache Beam Pipeline</span>
+            </div>
+        </div>
+        <div class="header-right">
+            <div class="status-badge status-offline" id="statusBadge">
+                <div class="dot"></div>
+                <span id="statusText">CONNECTING</span>
+            </div>
+            <div class="clock" id="clock">--:--:--</div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="main">
+        <!-- Stats Cards -->
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-header">
+                    <span class="stat-label">Total Processed</span>
+                    <div class="stat-icon">📊</div>
+                </div>
+                <div class="stat-value" id="totalProcessed">0</div>
+                <div class="stat-sub">transactions analyzed</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-header">
+                    <span class="stat-label">Fraud Detected</span>
+                    <div class="stat-icon">🚨</div>
+                </div>
+                <div class="stat-value" id="fraudDetected">0</div>
+                <div class="stat-sub" id="fraudRate">0% detection rate</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-header">
+                    <span class="stat-label">Processing Rate</span>
+                    <div class="stat-icon">⚡</div>
+                </div>
+                <div class="stat-value" id="processRate">0</div>
+                <div class="stat-sub">transactions/sec</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-header">
+                    <span class="stat-label">Avg Latency</span>
+                    <div class="stat-icon">🎯</div>
+                </div>
+                <div class="stat-value" id="avgLatency">0</div>
+                <div class="stat-sub">milliseconds</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-header">
+                    <span class="stat-label">Beam Runs</span>
+                    <div class="stat-icon">🔷</div>
+                </div>
+                <div class="stat-value" id="beamRuns">0</div>
+                <div class="stat-sub">pipeline executions</div>
+            </div>
+        </div>
+
+        <!-- Main Content Grid -->
+        <div class="content-grid">
+            <!-- Fraud Alerts Table -->
+            <div class="panel">
+                <div class="panel-header">
+                    <div class="panel-title">
+                        🚨 Live Fraud Alerts
+                    </div>
+                    <span class="panel-badge badge-red" id="fraudCount">0 alerts</span>
+                </div>
+                <div class="fraud-table-container" id="fraudTableContainer">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Time</th>
+                                <th>Sender</th>
+                                <th>Amount</th>
+                                <th>EWMA</th>
+                                <th>Deviation</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody id="fraudTableBody">
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Amount Distribution Chart -->
+            <div class="panel">
+                <div class="panel-header">
+                    <div class="panel-title">
+                        📈 Fraud Amount Distribution
+                    </div>
+                    <span class="panel-badge badge-blue">Real-time</span>
+                </div>
+                <div class="chart-area">
+                    <canvas id="amountChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- Bottom Grid -->
+        <div class="bottom-grid">
+            <!-- EWMA Leaderboard -->
+            <div class="panel">
+                <div class="panel-header">
+                    <div class="panel-title">
+                        📋 EWMA per Sender
+                    </div>
+                    <span class="panel-badge badge-blue" id="senderCount">0 senders</span>
+                </div>
+                <div class="ewma-list" id="ewmaList">
+                    <div class="empty-state">
+                        <div class="empty-state-icon">📭</div>
+                        <div class="empty-state-text">Waiting for data...</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Pipeline Architecture -->
+            <div class="panel">
+                <div class="panel-header">
+                    <div class="panel-title">
+                        🔧 Pipeline Architecture
+                    </div>
+                    <span class="panel-badge badge-blue">Live</span>
+                </div>
+                <div class="architecture">
+                    <div class="arch-flow">
+                        <div class="arch-node arch-node-active" id="nodeGenerator">
+                            <div class="arch-node-icon" style="background: rgba(245, 158, 11, 0.15);">📡</div>
+                            <div class="arch-node-text">Transaction Generator</div>
+                        </div>
+                        <div class="arch-arrow">↓</div>
+                        <div class="arch-node arch-node-active" id="nodeKafka">
+                            <div class="arch-node-icon" style="background: rgba(99, 102, 241, 0.15);">📨</div>
+                            <div class="arch-node-text">Kafka (upi-transactions)</div>
+                        </div>
+                        <div class="arch-arrow">↓</div>
+                        <div class="arch-node arch-node-active" id="nodePipeline">
+                            <div class="arch-node-icon" style="background: rgba(34, 211, 238, 0.15);">⚙️</div>
+                            <div class="arch-node-text">Apache Beam: ParDo(Parse) → ParDo(EWMA)</div>
+                        </div>
+                        <div class="arch-arrow">↓</div>
+                        <div class="arch-node arch-node-active" id="nodeFraud">
+                            <div class="arch-node-icon" style="background: rgba(239, 68, 68, 0.15);">🔍</div>
+                            <div class="arch-node-text">ParDo(FraudDetection) — 3× EWMA Threshold</div>
+                        </div>
+                        <div class="arch-arrow">↓</div>
+                        <div class="arch-node arch-node-active" id="nodeCollect">
+                            <div class="arch-node-icon" style="background: rgba(168, 85, 247, 0.15);">📦</div>
+                            <div class="arch-node-text">ParDo(CollectResults) — Beam Sink</div>
+                        </div>
+                        <div class="arch-arrow">↓</div>
+                        <div class="arch-node arch-node-active" id="nodeES">
+                            <div class="arch-node-icon" style="background: rgba(16, 185, 129, 0.15);">💾</div>
+                            <div class="arch-node-text">Elasticsearch → Kibana</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Throughput over time -->
+            <div class="panel">
+                <div class="panel-header">
+                    <div class="panel-title">
+                        ⚡ Throughput Over Time
+                    </div>
+                    <span class="panel-badge badge-blue">60s window</span>
+                </div>
+                <div class="rate-chart-area">
+                    <canvas id="rateChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script>
+    // =====================================================
+    //  FRAUD DETECTION DASHBOARD — CLIENT-SIDE ENGINE
+    // =====================================================
+
+    const API_BASE = '';
+    const POLL_INTERVAL = 1500;
+
+    // State
+    let isConnected = false;
+    let previousTotal = 0;
+    let rateHistory = [];
+    let fraudAmountHistory = [];
+    let normalAmountHistory = [];
+    let timeLabels = [];
+    const MAX_HISTORY = 60;
+
+    // DOM elements
+    const $totalProcessed = document.getElementById('totalProcessed');
+    const $fraudDetected = document.getElementById('fraudDetected');
+    const $fraudRate = document.getElementById('fraudRate');
+    const $processRate = document.getElementById('processRate');
+    const $avgLatency = document.getElementById('avgLatency');
+    const $beamRuns = document.getElementById('beamRuns');
+    const $fraudCount = document.getElementById('fraudCount');
+    const $senderCount = document.getElementById('senderCount');
+    const $statusBadge = document.getElementById('statusBadge');
+    const $statusText = document.getElementById('statusText');
+    const $fraudTableBody = document.getElementById('fraudTableBody');
+    const $ewmaList = document.getElementById('ewmaList');
+    const $clock = document.getElementById('clock');
+    const $loading = document.getElementById('loadingOverlay');
+
+    // =====================================================
+    //  SIMPLE CANVAS CHARTS (no external dependencies)
+    // =====================================================
+
+    class MiniChart {
+        constructor(canvasId, opts = {}) {
+            this.canvas = document.getElementById(canvasId);
+            this.ctx = this.canvas.getContext('2d');
+            this.opts = {
+                lineColor: opts.lineColor || '#6366f1',
+                fillColor: opts.fillColor || 'rgba(99, 102, 241, 0.1)',
+                lineColor2: opts.lineColor2 || '#ef4444',
+                fillColor2: opts.fillColor2 || 'rgba(239, 68, 68, 0.1)',
+                gridColor: opts.gridColor || 'rgba(42, 48, 85, 0.5)',
+                textColor: opts.textColor || '#64748b',
+                type: opts.type || 'line', // 'line' or 'bar'
+                dual: opts.dual || false,
+            };
+            this.data1 = [];
+            this.data2 = [];
+            this.labels = [];
+            this.resize();
+            window.addEventListener('resize', () => this.resize());
+        }
+
+        resize() {
+            const rect = this.canvas.parentElement.getBoundingClientRect();
+            const dpr = window.devicePixelRatio || 1;
+            this.canvas.width = rect.width * dpr;
+            this.canvas.height = rect.height * dpr;
+            this.canvas.style.width = rect.width + 'px';
+            this.canvas.style.height = rect.height + 'px';
+            this.ctx.scale(dpr, dpr);
+            this.w = rect.width;
+            this.h = rect.height;
+        }
+
+        update(data1, data2, labels) {
+            this.data1 = data1;
+            this.data2 = data2 || [];
+            this.labels = labels || [];
+            this.draw();
+        }
+
+        draw() {
+            const ctx = this.ctx;
+            const w = this.w;
+            const h = this.h;
+            const pad = { top: 20, right: 20, bottom: 30, left: 55 };
+            const cw = w - pad.left - pad.right;
+            const ch = h - pad.top - pad.bottom;
+
+            ctx.clearRect(0, 0, w * 2, h * 2);
+
+            if (this.data1.length === 0) {
+                ctx.fillStyle = this.opts.textColor;
+                ctx.font = '13px Inter, sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillText('Waiting for data...', w / 2, h / 2);
+                return;
+            }
+
+            // Compute range
+            const allData = [...this.data1, ...this.data2];
+            let maxVal = Math.max(...allData, 1);
+            maxVal = Math.ceil(maxVal * 1.15);
+
+            // Grid lines
+            ctx.strokeStyle = this.opts.gridColor;
+            ctx.lineWidth = 1;
+            const gridLines = 5;
+            for (let i = 0; i <= gridLines; i++) {
+                const y = pad.top + (ch / gridLines) * i;
+                ctx.beginPath();
+                ctx.moveTo(pad.left, y);
+                ctx.lineTo(pad.left + cw, y);
+                ctx.stroke();
+
+                // Y-axis labels
+                const val = maxVal - (maxVal / gridLines) * i;
+                ctx.fillStyle = this.opts.textColor;
+                ctx.font = '10px JetBrains Mono, monospace';
+                ctx.textAlign = 'right';
+                ctx.fillText(this.formatNum(val), pad.left - 8, y + 4);
+            }
+
+            if (this.opts.type === 'bar') {
+                this.drawBars(ctx, pad, cw, ch, maxVal);
+            } else {
+                this.drawLine(ctx, pad, cw, ch, maxVal, this.data1, this.opts.lineColor, this.opts.fillColor);
+                if (this.opts.dual && this.data2.length > 0) {
+                    this.drawLine(ctx, pad, cw, ch, maxVal, this.data2, this.opts.lineColor2, this.opts.fillColor2);
+                }
+            }
+
+            // X-axis labels
+            if (this.labels.length > 0) {
+                ctx.fillStyle = this.opts.textColor;
+                ctx.font = '10px JetBrains Mono, monospace';
+                ctx.textAlign = 'center';
+                const step = Math.max(1, Math.floor(this.labels.length / 6));
+                for (let i = 0; i < this.labels.length; i += step) {
+                    const x = pad.left + (cw / (this.data1.length - 1 || 1)) * i;
+                    ctx.fillText(this.labels[i], x, h - 8);
+                }
+            }
+        }
+
+        drawLine(ctx, pad, cw, ch, maxVal, data, lineColor, fillColor) {
+            const n = data.length;
+            if (n < 2) return;
+            const dx = cw / (n - 1);
+
+            // Fill
+            ctx.beginPath();
+            ctx.moveTo(pad.left, pad.top + ch);
+            for (let i = 0; i < n; i++) {
+                const x = pad.left + dx * i;
+                const y = pad.top + ch - (data[i] / maxVal) * ch;
+                ctx.lineTo(x, y);
+            }
+            ctx.lineTo(pad.left + dx * (n - 1), pad.top + ch);
+            ctx.closePath();
+            
+            const gradient = ctx.createLinearGradient(0, pad.top, 0, pad.top + ch);
+            gradient.addColorStop(0, fillColor);
+            gradient.addColorStop(1, 'transparent');
+            ctx.fillStyle = gradient;
+            ctx.fill();
+
+            // Line
+            ctx.beginPath();
+            for (let i = 0; i < n; i++) {
+                const x = pad.left + dx * i;
+                const y = pad.top + ch - (data[i] / maxVal) * ch;
+                if (i === 0) ctx.moveTo(x, y);
+                else ctx.lineTo(x, y);
+            }
+            ctx.strokeStyle = lineColor;
+            ctx.lineWidth = 2.5;
+            ctx.lineJoin = 'round';
+            ctx.stroke();
+
+            // Dots at end
+            if (n > 0) {
+                const lastX = pad.left + dx * (n - 1);
+                const lastY = pad.top + ch - (data[n - 1] / maxVal) * ch;
+                ctx.beginPath();
+                ctx.arc(lastX, lastY, 4, 0, Math.PI * 2);
+                ctx.fillStyle = lineColor;
+                ctx.fill();
+                ctx.beginPath();
+                ctx.arc(lastX, lastY, 7, 0, Math.PI * 2);
+                ctx.strokeStyle = lineColor;
+                ctx.lineWidth = 1.5;
+                ctx.globalAlpha = 0.4;
+                ctx.stroke();
+                ctx.globalAlpha = 1;
+            }
+        }
+
+        drawBars(ctx, pad, cw, ch, maxVal) {
+            const n = this.data1.length;
+            const barW = Math.max(3, (cw / n) * 0.6);
+            const gap = (cw / n) * 0.4;
+
+            for (let i = 0; i < n; i++) {
+                const x = pad.left + (cw / n) * i + gap / 2;
+                const barH = (this.data1[i] / maxVal) * ch;
+                const y = pad.top + ch - barH;
+
+                const gradient = ctx.createLinearGradient(x, y, x, pad.top + ch);
+                gradient.addColorStop(0, this.opts.lineColor);
+                gradient.addColorStop(1, this.opts.fillColor);
+                ctx.fillStyle = gradient;
+
+                ctx.beginPath();
+                ctx.roundRect(x, y, barW, barH, [3, 3, 0, 0]);
+                ctx.fill();
+            }
+        }
+
+        formatNum(n) {
+            if (n >= 1000000) return (n / 1000000).toFixed(1) + 'M';
+            if (n >= 1000) return (n / 1000).toFixed(1) + 'K';
+            return Math.round(n).toString();
+        }
+    }
+
+    // Initialize charts
+    const rateChart = new MiniChart('rateChart', {
+        lineColor: '#22d3ee',
+        fillColor: 'rgba(34, 211, 238, 0.08)',
+    });
+
+    const amountChart = new MiniChart('amountChart', {
+        lineColor: '#10b981',
+        fillColor: 'rgba(16, 185, 129, 0.08)',
+        lineColor2: '#ef4444',
+        fillColor2: 'rgba(239, 68, 68, 0.08)',
+        dual: true,
+    });
+
+    // =====================================================
+    //  DATA FETCHING
+    // =====================================================
+
+    async function fetchStats() {
+        try {
+            const resp = await fetch(API_BASE + '/api/stats');
+            if (!resp.ok) throw new Error('Stats fetch failed');
+            const data = await resp.json();
+            updateStats(data);
+            setConnected(true);
+        } catch (e) {
+            setConnected(false);
+        }
+    }
+
+    async function fetchFrauds() {
+        try {
+            const resp = await fetch(API_BASE + '/api/frauds?limit=50');
+            if (!resp.ok) throw new Error('Frauds fetch failed');
+            const data = await resp.json();
+            updateFraudTable(data || []);
+        } catch(e) { /* ignore */ }
+    }
+
+    async function fetchEWMA() {
+        try {
+            const resp = await fetch(API_BASE + '/api/ewma');
+            if (!resp.ok) throw new Error('EWMA fetch failed');
+            const data = await resp.json();
+            updateEWMAList(data || {});
+        } catch(e) { /* ignore */ }
+    }
+
+    // =====================================================
+    //  UI UPDATES
+    // =====================================================
+
+    function animateValue(el, target) {
+        const current = parseFloat(el.textContent.replace(/,/g, '')) || 0;
+        if (current === target) return;
+        el.textContent = formatNumber(target);
+    }
+
+    function formatNumber(n) {
+        if (typeof n !== 'number') return '0';
+        if (n >= 1000000) return (n / 1000000).toFixed(2) + 'M';
+        if (n >= 1000) return n.toLocaleString();
+        return n.toString();
+    }
+
+    function updateStats(stats) {
+        animateValue($totalProcessed, stats.total_processed);
+        animateValue($fraudDetected, stats.fraud_detected);
+        $processRate.textContent = stats.processing_rate_ps.toFixed(1);
+        $avgLatency.textContent = stats.avg_latency_ms.toFixed(2);
+
+        if (stats.beam_pipeline_runs !== undefined) {
+            animateValue($beamRuns, stats.beam_pipeline_runs);
+        }
+
+        const rate = stats.total_processed > 0
+            ? ((stats.fraud_detected / stats.total_processed) * 100).toFixed(2)
+            : '0.00';
+        $fraudRate.textContent = rate + '% detection rate';
+
+        // Update history
+        const now = new Date();
+        const timeLabel = now.toLocaleTimeString('en-US', { hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit' });
+
+        rateHistory.push(stats.processing_rate_ps);
+        timeLabels.push(timeLabel);
+
+        if (rateHistory.length > MAX_HISTORY) {
+            rateHistory.shift();
+            timeLabels.shift();
+        }
+
+        rateChart.update(rateHistory, [], timeLabels);
+    }
+
+    function updateFraudTable(frauds) {
+        if (!frauds || frauds.length === 0) {
+            $fraudTableBody.innerHTML = `
+                <tr><td colspan="6" style="text-align: center; padding: 2rem; color: var(--text-muted);">
+                    <div style="font-size: 1.5rem; margin-bottom: 0.5rem;">🛡️</div>
+                    No fraud alerts yet — system is monitoring...
+                </td></tr>`;
+            $fraudCount.textContent = '0 alerts';
+            return;
+        }
+
+        $fraudCount.textContent = frauds.length + ' alerts';
+
+        // Track amounts for chart
+        const fraudAmounts = [];
+        const ewmaAmounts = [];
+
+        let html = '';
+        for (const f of frauds) {
+            const time = new Date(f.timestamp).toLocaleTimeString('en-US', {
+                hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit'
+            });
+            const isFraud = f.fraud_flag;
+            const amountClass = isFraud ? 'amount-fraud' : 'amount-normal';
+            const tag = isFraud
+                ? '<span class="fraud-tag tag-fraud">🚨 FRAUD</span>'
+                : '<span class="fraud-tag tag-safe">✓ Safe</span>';
+
+            html += `
+                <tr class="${isFraud ? 'fraud-row' : ''}">
+                    <td class="timestamp">${time}</td>
+                    <td class="sender-id">${escapeHtml(f.sender_id)}</td>
+                    <td class="amount ${amountClass}">₹${f.amount.toLocaleString()}</td>
+                    <td class="amount" style="color: var(--accent-amber)">₹${f.ewma.toLocaleString()}</td>
+                    <td class="amount" style="color: ${isFraud ? 'var(--accent-red)' : 'var(--text-muted)'}">₹${f.deviation.toLocaleString()}</td>
+                    <td>${tag}</td>
+                </tr>`;
+
+            if (isFraud) {
+                fraudAmounts.push(f.amount);
+                ewmaAmounts.push(f.ewma);
+            }
+        }
+
+        $fraudTableBody.innerHTML = html;
+
+        // Update amount chart
+        if (fraudAmounts.length > 0) {
+            const recent = fraudAmounts.slice(-MAX_HISTORY);
+            const recentEwma = ewmaAmounts.slice(-MAX_HISTORY);
+            amountChart.update(recent, recentEwma, []);
+        }
+    }
+
+    function updateEWMAList(ewmaData) {
+        const entries = Object.entries(ewmaData);
+        if (entries.length === 0) {
+            $ewmaList.innerHTML = `
+                <div class="empty-state">
+                    <div class="empty-state-icon">📭</div>
+                    <div class="empty-state-text">Waiting for data...</div>
+                </div>`;
+            $senderCount.textContent = '0 senders';
+            return;
+        }
+
+        // Sort by EWMA value descending
+        entries.sort((a, b) => b[1] - a[1]);
+        $senderCount.textContent = entries.length + ' senders';
+
+        let html = '';
+        const top = entries.slice(0, 30);
+        top.forEach(([sender, ewma], i) => {
+            html += `
+                <div class="ewma-item">
+                    <span class="ewma-rank">${i + 1}</span>
+                    <span class="ewma-user">${escapeHtml(sender)}</span>
+                    <span class="ewma-value">₹${ewma.toFixed(2)}</span>
+                </div>`;
+        });
+
+        $ewmaList.innerHTML = html;
+    }
+
+    function setConnected(connected) {
+        if (connected && !isConnected) {
+            $loading.classList.add('hidden');
+        }
+        isConnected = connected;
+        $statusBadge.className = 'status-badge ' + (connected ? 'status-live' : 'status-offline');
+        $statusText.textContent = connected ? 'LIVE' : 'OFFLINE';
+    }
+
+    function escapeHtml(str) {
+        const div = document.createElement('div');
+        div.textContent = str;
+        return div.innerHTML;
+    }
+
+    // =====================================================
+    //  CLOCK
+    // =====================================================
+    function updateClock() {
+        const now = new Date();
+        $clock.textContent = now.toLocaleTimeString('en-US', {
+            hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit'
+        });
+    }
+
+    // =====================================================
+    //  POLLING LOOP
+    // =====================================================
+    async function poll() {
+        await Promise.all([fetchStats(), fetchFrauds(), fetchEWMA()]);
+    }
+
+    // Start
+    updateClock();
+    setInterval(updateClock, 1000);
+    poll();
+    setInterval(poll, POLL_INTERVAL);
+
+    // Remove loading after timeout even if not connected
+    setTimeout(() => $loading.classList.add('hidden'), 5000);
+    </script>
+</body>
+</html>
