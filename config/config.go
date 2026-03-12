@@ -1,6 +1,9 @@
 package config
 
-import "time"
+import (
+	"os"
+	"time"
+)
 
 // Config holds all system configuration parameters.
 type Config struct {
@@ -33,8 +36,13 @@ type Config struct {
 
 // DefaultConfig returns the recommended configuration.
 func DefaultConfig() *Config {
+	kafkaBroker := os.Getenv("KAFKA_BROKER")
+	if kafkaBroker == "" {
+		kafkaBroker = "localhost:9092"
+	}
+
 	return &Config{
-		KafkaBroker: "localhost:9092",
+		KafkaBroker: kafkaBroker,
 		KafkaTopic:  "upi-transactions",
 
 		ElasticURL:   "http://localhost:9200",
